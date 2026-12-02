@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#101827">
+<title>Ritmik Robot</title>
+<style>
+:root{--green:#49b45e;--blue:#5ca8f5;--ink:#152033}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#101827;color:white;touch-action:manipulation}
+#game{position:relative;width:100%;height:100%;max-width:760px;margin:auto;overflow:hidden;background:#69aef7}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.topbar{position:absolute;top:0;left:0;right:0;height:66px;background:rgba(8,13,23,.94);display:flex;align-items:center;gap:10px;padding:8px 12px;z-index:3}
+.brand{font-weight:900;font-size:clamp(17px,4vw,23px);flex:1;white-space:nowrap}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:#17d58b;box-shadow:0 0 12px #17d58b;margin-right:9px}
+.iconbtn{border:1px solid #596171;background:#202633;color:white;border-radius:15px;width:48px;height:48px;font-size:23px;display:grid;place-items:center;cursor:pointer}
+.hud{position:absolute;top:80px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;z-index:2;pointer-events:none}
+.pill{background:#f5fbff;color:#263346;border:4px solid #68bd79;border-radius:22px;padding:8px 14px;font-weight:950;font-size:clamp(17px,4vw,24px);box-shadow:0 5px 12px #173c5a40}
+.lives{color:#d83946}
+.centerinfo{position:absolute;top:158px;left:50%;transform:translateX(-50%);width:min(82%,390px);background:#effaf3ee;color:#1e6b35;border:5px solid #4cad5d;border-radius:30px;display:flex;z-index:2;box-shadow:0 8px 18px #24445b55;text-align:center;padding:9px 5px}
+.centerinfo>div{flex:1;font-weight:950;font-size:clamp(14px,3.5vw,19px)}
+.centerinfo>div+div{border-left:3px solid #60ae6d}
+.centerinfo small{display:block;color:#4ca65b;font-size:.82em;margin-bottom:3px}
+.centerinfo strong{font-size:1.4em;color:#1b6230}
+.prompt{position:absolute;top:265px;left:50%;transform:translateX(-50%);z-index:2;background:#173c59b8;border:2px solid #ffffff80;border-radius:18px;padding:8px 18px;font-weight:900;font-size:clamp(15px,4vw,21px);white-space:nowrap;text-shadow:0 2px 3px #0005}
+.bottom{position:absolute;bottom:20px;left:0;right:0;display:flex;justify-content:center;gap:14px;z-index:3;padding:0 12px}
+.laneBtn{width:min(27vw,115px);height:min(27vw,115px);min-width:78px;min-height:78px;border-radius:50%;border:5px solid #30343b;background:#f5f6f8;color:#1e2b3b;font-weight:1000;font-size:clamp(23px,6vw,34px);box-shadow:0 6px 0 #161b22;cursor:pointer}
+.laneBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #161b22}
+.laneBtn.correct{border-color:#42bd67;background:#e6ffeb}
+.laneBtn.wrong{border-color:#e34b4b;background:#ffe8e8}
+.overlay{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:22px;background:linear-gradient(#0d1b31a8,#102b45b8)}
+.panel{width:min(94%,440px);background:#f5fbff;color:#1d2b3d;border:5px solid #58b66c;border-radius:28px;padding:24px 20px;text-align:center;box-shadow:0 15px 35px #06162b70}
+.panel h1{margin:0 0 8px;font-size:clamp(28px,7vw,40px);color:#258b49}
+.panel p{margin:7px 0 17px;font-weight:700;color:#42536a}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:16px 0}
+.steps button{border:2px solid #7abf88;border-radius:14px;padding:12px 5px;background:#e4f7e9;color:#23683a;font-weight:950;font-size:20px}
+.steps button.selected{background:#39a958;color:white;border-color:#237c3b;box-shadow:0 0 0 3px #b8e9c2}
+.mainbtn{border:0;border-radius:16px;background:#258f4b;color:white;font-size:21px;font-weight:950;padding:14px 28px;width:100%;box-shadow:0 5px 0 #176a36}
+.hidden{display:none!important}
+.message{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);z-index:4;font-size:clamp(27px,8vw,48px);font-weight:1000;text-shadow:0 3px 8px #0009;pointer-events:none;white-space:nowrap;opacity:0}
+.message.show{animation:pop .85s ease}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-20%) scale(.7)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-75%) scale(1)}}
+.hint{font-size:13px;color:#66768a;margin-top:12px}
+@media (max-height:650px){.centerinfo{top:125px}.prompt{top:220px}.bottom{bottom:10px}.pill{padding:5px 10px}.topbar{height:58px}.iconbtn{width:42px;height:42px}}
+</style>
+</head>
+<body>
+<div id="game">
+<canvas id="scene"></canvas>
+<div class="topbar">
+  <div class="brand"><span class="dot"></span>Ritmik Robot</div>
+  <button class="iconbtn" id="sound" title="Ses">🔊</button>
+  <button class="iconbtn" id="restart" title="Yeniden başlat">⟳</button>
+  <button class="iconbtn" id="full" title="Tam ekran">⛶</button>
+</div>
+<div class="hud">
+  <div class="pill">Skor: <span id="score">0</span></div>
+  <div class="pill">Can: <span class="lives" id="lives">❤️❤️❤️</span></div>
+</div>
+<div class="centerinfo">
+ <div><small>Ulaşılan Sayı</small><strong id="reached">0</strong></div>
+ <div><small>Kat sayı</small><strong id="stepLabel">2'şerli</strong></div>
+</div>
+<div class="prompt" id="prompt">Doğru sayıyı seç!</div>
+<div class="bottom" id="choices">
+ <button class="laneBtn" data-lane="0">2</button>
+ <button class="laneBtn" data-lane="1">4</button>
+ <button class="laneBtn" data-lane="2">6</button>
+</div>
+<div class="message" id="message"></div>
+<div class="overlay" id="startScreen">
+ <div class="panel">
+  <h1>🤖 Ritmik Robot</h1>
+  <p>Robotu doğru sayı kapısından geçir, puanları topla!</p>
+  <strong>Ritmik sayma türünü seç:</strong>
+  <div class="steps">
+   <button data-step="2" class="selected">2'şerli</button>
+   <button data-step="3">3'erli</button>
+   <button data-step="4">4'erli</button>
+   <button data-step="5">5'erli</button>
+   <button data-step="10">10'arli</button>
+  </div>
+  <button class="mainbtn" id="start">OYUNA BAŞLA ▶</button>
+  <div class="hint">Doğru kapıya dokun veya klavyedeki ← → tuşlarını kullan.</div>
+ </div>
+</div>
+<div class="overlay hidden" id="endScreen">
+ <div class="panel">
+  <h1>🏁 Oyun Bitti!</h1>
+  <p id="resultText">Harika deneme!</p>
+  <button class="mainbtn" id="again">TEKRAR OYNA ↻</button>
+ </div>
+</div>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let W=0,H=0,dpr=1,step=2,reached=0,score=0,lives=3,robotLane=1,correctLane=1,options=[2,4,6],running=false,round=0,soundOn=true,flash=0;
+const game=document.getElementById('game');
+function resize(){W=game.clientWidth;H=game.clientHeight;dpr=Math.min(devicePixelRatio||1,2);canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+window.addEventListener('resize',resize);resize();
+function rounded(x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=4;ctx.stroke()}}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ let sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#61a5f4');sky.addColorStop(.48,'#8bd0ed');sky.addColorStop(.49,'#63c98a');sky.addColorStop(1,'#237d59');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ // distant scenery
+ for(let i=0;i<8;i++){let x=(i*137+30)%W;ctx.fillStyle='#3c9b7c88';ctx.beginPath();ctx.moveTo(x, H*.48);ctx.lineTo(x-28,H*.38);ctx.lineTo(x+8,H*.34);ctx.lineTo(x+38,H*.48);ctx.fill()}
+ // road perspective
+ ctx.fillStyle='#414b59';ctx.beginPath();ctx.moveTo(W*.43,H*.43);ctx.lineTo(W*.57,H*.43);ctx.lineTo(W*1.12,H);ctx.lineTo(-W*.12,H);ctx.closePath();ctx.fill();
+ // road edge
+ ctx.strokeStyle='#d8e4e8';ctx.lineWidth=4;ctx.setLineDash([14,15]);
+ for(let lane of [1/3,2/3]){let topX=W*(.43+lane*.14),botX=W*lane;ctx.beginPath();ctx.moveTo(topX,H*.44);ctx.lineTo(botX,H);ctx.stroke()}ctx.setLineDash([]);
+ // lane gate crates
+ const y=H*.57, boxW=Math.min(W*.25,112), boxH=Math.min(H*.095,105);
+ for(let i=0;i<3;i++){
+  let x=W*(.5+(i-1)*.29)-boxW/2;
+  ctx.save();ctx.shadowColor='#14263866';ctx.shadowBlur=10;ctx.shadowOffsetY=6;
+  rounded(x,y,boxW,boxH,3,'#9b7859','#70543f');ctx.restore();
+  ctx.fillStyle='#c7a77b';for(let k=1;k<6;k++){ctx.fillRect(x+5,y+k*boxH/6,boxW-10,3);ctx.fillStyle='#c7a77b'}
+  ctx.fillStyle='#fff';ctx.font=`900 ${Math.min(45,W*.075)}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='#333';ctx.shadowBlur=3;ctx.fillText(options[i],x+boxW/2,y+boxH/2);ctx.shadowBlur=0;
+ }
+ // robot character
+ const rx=W*(.5+(robotLane-1)*.29), ry=H*.78, s=Math.min(W*.16,68);
+ ctx.save();ctx.translate(rx,ry);
+ // legs
+ ctx.strokeStyle='#e58b28';ctx.lineWidth=8;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(-s*.18,s*.25);ctx.lineTo(-s*.27,s*.53);ctx.moveTo(s*.18,s*.25);ctx.lineTo(s*.27,s*.53);ctx.stroke();
+ ctx.fillStyle='#f09a2f';ctx.fillRect(-s*.34,s*.5,s*.2,s*.08);ctx.fillRect(s*.17,s*.5,s*.2,s*.08);
+ // body
+ rounded(-s*.27,-s*.05,s*.54,s*.39,12,'#e88924','#9b571c');
+ // head
+ rounded(-s*.43,-s*.65,s*.86,s*.59,18,'#f39b2d','#9b5d22');
+ ctx.fillStyle='#31465b';ctx.beginPath();ctx.arc(-s*.16,-s*.39,s*.07,0,Math.PI*2);ctx.arc(s*.16,-s*.39,s*.07,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#31465b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-s*.13,-s*.22);ctx.quadraticCurveTo(0,-s*.13,s*.13,-s*.22);ctx.stroke();
+ ctx.fillStyle='#f8c65a';ctx.fillRect(-s*.34,-s*.12,s*.68,s*.07);
+ ctx.restore();
+ // ground shadows
+ ctx.fillStyle='#172d3d44';ctx.beginPath();ctx.ellipse(rx,ry+s*.56,s*.48,s*.12,0,0,Math.PI*2);ctx.fill();
+ requestAnimationFrame(draw);
+}
+let s=0;
+function updateHUD(){$('score').textContent=score;$('reached').textContent=reached;$('stepLabel').textContent=step+(step===2?"'şerli":"'erli");$('lives').textContent='❤️'.repeat(lives)+'♡'.repeat(3-lives)}
+function makeRound(){
+ round++;const target=reached+step;correctLane=Math.floor(Math.random()*3);
+ let vals=new Set([target]);while(vals.size<3){let v=target+(Math.floor(Math.random()*7)-3)*step;if(v>0&&v!==target)vals.add(v)}
+ options=[...vals];options.sort(()=>Math.random()-.5);correctLane=options.indexOf(target);
+ document.querySelectorAll('.laneBtn').forEach((b,i)=>{b.textContent=options[i];b.classList.remove('correct','wrong')});
+ $('prompt').textContent='Sıradaki sayı: '+target;
+ robotLane=1;
+}
+function speak(text){if(!soundOn)return;try{let u=new SpeechSynthesisUtterance(text);u.lang='tr-TR';u.rate=1.05;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function showMessage(txt,good){let m=$('message');m.textContent=txt;m.style.color=good?'#caffd5':'#ffe1e1';m.classList.remove('show');void m.offsetWidth;m.classList.add('show')}
+function choose(i){
+ if(!running)return;robotLane=i;
+ const btn=document.querySelectorAll('.laneBtn')[i];
+ if(options[i]===reached+step){
+  reached=options[i];score+=10;btn.classList.add('correct');updateHUD();showMessage('✓ HARİKA! +10',true);speak('Harika! Doğru cevap.');
+  setTimeout(()=>{if(running)makeRound()},650);
+ }else{
+  lives--;btn.classList.add('wrong');updateHUD();showMessage('Tekrar dene!',false);speak('Bu kez olmadı.'); 
+  if(lives<=0){setTimeout(endGame,650)}else{setTimeout(()=>{if(running)makeRound()},800)}
+ }
+}
+function startGame(){step=Number(document.querySelector('.steps button.selected').dataset.step);reached=0;score=0;lives=3;running=true;updateHUD();$('startScreen').classList.add('hidden');$('endScreen').classList.add('hidden');makeRound()}
+function endGame(){running=false;$('resultText').textContent=`${score} puan topladın ve ${reached} sayısına kadar ilerledin. Yeniden deneyerek rekorunu geliştirebilirsin!`;$('endScreen').classList.remove('hidden')}
+document.querySelectorAll('.steps button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.steps button').forEach(x=>x.classList.remove('selected'));b.classList.add('selected')}));
+document.querySelectorAll('.laneBtn').forEach(b=>b.addEventListener('click',()=>choose(Number(b.dataset.lane))));
+$('start').addEventListener('click',startGame);$('again').addEventListener('click',startGame);$('restart').addEventListener('click',()=>{running=false;$('endScreen').classList.add('hidden');$('startScreen').classList.remove('hidden')});
+$('sound').addEventListener('click',()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'🔊':'🔇';if(!soundOn)speechSynthesis.cancel()});
+$('full').addEventListener('click',()=>{if(!document.fullscreenElement)game.requestFullscreen?.();else document.exitFullscreen?.()});
+window.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')choose(Math.max(0,robotLane-1));if(e.key==='ArrowRight')choose(Math.min(2,robotLane+1));if(e.key==='1')choose(0);if(e.key==='2')choose(1);if(e.key==='3')choose(2)});
+let tx=0;canvas.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});canvas.addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>25)choose(dx<0?Math.max(0,robotLane-1):Math.min(2,robotLane+1))},{passive:true});
+updateHUD();draw();
+})();
+</script>
+</body>
+</html>
